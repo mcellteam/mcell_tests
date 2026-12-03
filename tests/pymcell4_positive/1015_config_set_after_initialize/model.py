@@ -65,7 +65,7 @@ for name, value in REFUSED.items():
     try:
         setattr(model.config, name, value)
     except RuntimeError as e:
-        assert "Value '" + name + "'" in str(e) and 'cannot be set after model was initialized' in str(e), str(e)
+        assert str(e) == "Value '" + name + "' of Config cannot be set after model was initialized.", str(e)
     else:
         assert False, 'Setting config.' + name + ' after initialize() was not refused.'
 
