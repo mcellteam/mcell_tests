@@ -9,7 +9,8 @@
 # The refusals name the object when it has a name and give only its class
 # when it has none, also for the setters that a class inherits from a class
 # without a name (SurfaceClass from SurfaceProperty, GeometryObject and
-# SurfaceRegion from Region).
+# SurfaceRegion from Region) and for ReactionRule's own setter of
+# variable_rate.
 
 import sys
 import os
@@ -24,7 +25,7 @@ else:
 import mcell as m
 
 def refused(what):
-    return what + ' cannot be set after model was initialized.'
+    return what + ' cannot be set after model is initialized.'
 
 a = m.Species('a', diffusion_constant_3d = 1e-6)
 b = m.Species('b', diffusion_constant_3d = 1e-6)
@@ -83,7 +84,7 @@ for obj, cls in [(a, 'Species'), (a_to_b, 'ReactionRule'), (refl, 'SurfaceClass'
 check_refused(lambda: setattr(e, 'diffusion_constant_3d', 3e-6),
     refused("Value 'diffusion_constant_3d' of object with name E (class ElementaryMoleculeType)"))
 check_refused(lambda: model.add_elementary_molecule_type(m.ElementaryMoleculeType('F', diffusion_constant_3d = 1e-6)),
-    'It is not possible to add ElementaryMoleculeType once a model was initialized.')
+    'It is not possible to add ElementaryMoleculeType after a model is initialized.')
 
 # setters inherited from a class without a name still name the object
 check_refused(lambda: setattr(refl, 'type', m.SurfacePropertyType.ABSORPTIVE),
@@ -93,9 +94,12 @@ check_refused(lambda: setattr(box, 'node_type', m.RegionNodeType.LEAF_GEOMETRY_O
 check_refused(lambda: setattr(top, 'node_type', m.RegionNodeType.LEAF_SURFACE_REGION),
     refused("Value 'node_type' of object with name top (class SurfaceRegion)"))
 
-# objects without a name give their class
+# objects without a name give their class, also in ReactionRule's own
+# setter of variable_rate
 check_refused(lambda: setattr(b_to_a, 'reactants', [a.inst()]),
     refused("Value 'reactants' of ReactionRule"))
+check_refused(lambda: setattr(b_to_a, 'variable_rate', [[0.0, 1.0]]),
+    refused("Value 'variable_rate' of ReactionRule"))
 check_refused(lambda: setattr(model.config, 'time_step', 2e-6),
     refused("Value 'time_step' of Config"))
 
