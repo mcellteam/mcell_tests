@@ -100,3 +100,15 @@
     '$MCELL_TESTS_DIR/tests/utils_tests/mesh_utils/',
     '$MCELL_TESTS_DIR/work/mesh_utils'
   ]
+
+[[set]]
+  category = 'utils_tests'
+  testSet = 'xxh64'
+  testerClass = 'TesterExternal'
+  args = [
+    'bash',
+    '$MCELL_TESTS_DIR/tests/utils_tests/xxh64/test.sh',
+    '$MCELL_BUILD_DIR/bin/xxh64_test$EXE_EXT',
+    '$MCELL_TESTS_DIR/tests/utils_tests/xxh64/',
+    '$MCELL_TESTS_DIR/work/xxh64'
+  ]

@@ -65,7 +65,8 @@ def child(case):
         with open('model.py') as f:
             head, sep, _ = f.read().partition('\nmodel.initialize()\n')
         assert sep, 'model.initialize() was not found in the checkpoint model.py'
-        g = {'__name__': 'checkpoint_model'}
+        # __file__: model.py passes its own directory to Model.load_checkpoint()
+        g = {'__name__': 'checkpoint_model', '__file__': os.path.abspath('model.py')}
         exec(head, g)
         model = g['model']
 

@@ -1,0 +1,9 @@
+# The memory test of checkpoints: resuming a checkpoint of 1 million molecules must stay close to
+# the original run's peak memory. Not part of the default suite; run it with
+#   python3 run_tests.py -c test_configs/checkpoint_memory.toml -m <build_mcell> -t <python3>
+
+[[set]]
+  category = 'tests'
+  testSet = 'checkpoint_memory'
+  testerClass = 'TesterPymcell4'
+  args = ['mcell4']

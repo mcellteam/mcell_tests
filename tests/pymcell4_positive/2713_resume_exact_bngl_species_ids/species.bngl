@@ -1,0 +1,33 @@
+begin parameters
+  MCELL_DIFFUSION_CONSTANT_3D_A 1e-6
+  MCELL_DIFFUSION_CONSTANT_3D_B 1e-6
+  kon 1e8
+  koff 1e4
+  kp 1e4
+end parameters
+
+begin molecule types
+  A(b,c~0~1)
+  B(a,d)
+end molecule types
+
+begin seed species
+  A(b,c~0) 300
+  B(a,d) 300
+end seed species
+
+begin observables
+  Molecules A_free A(b)
+  Molecules AB A(b!1).B(a!1)
+  Species BB B(d!1).B(d!1)
+  Molecules A1 A(c~1)
+end observables
+
+begin reaction rules
+  bind: A(b) + B(a) -> A(b!1).B(a!1) kon
+  unbind: A(b!1).B(a!1) -> A(b) + B(a) koff
+  phos: A(c~0) -> A(c~1) kp
+  dephos: A(c~1) -> A(c~0) kp
+  dimer: B(d) + B(d) -> B(d!1).B(d!1) kon
+  undimer: B(d!1).B(d!1) -> B(d) + B(d) koff
+end reaction rules
