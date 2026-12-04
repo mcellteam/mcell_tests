@@ -1,0 +1,37 @@
+[[checks]]
+  matchPattern = "^warning: Model.schedule_checkpoint was called for iteration 20, but iteration 20 had already started when the simulation took up the request. The checkpoint is saved at the start of iteration 21 instead.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+# Model.save_checkpoint during iteration 10 gives no warning
+[[checks]]
+  matchPattern = "^warning: "
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 11 into checkpoints/seed_00001/it_11/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 21 into checkpoints/seed_00001/it_21/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "Saving scheduled checkpoint in iteration"
+  dataFile = "run_%d.0.log"
+  numMatches = 2
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  testType = "CHECK_EXIT_CODE"
+  exitCode = 0
+
+[run]
+  pyfile = "model.py"
