@@ -1,0 +1,176 @@
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.run_iterations() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.end_simulation() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.save_checkpoint() cannot be called from a function registered with Model.register_checkpoint_callback.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.schedule_checkpoint() cannot ask for iteration 5 from a function registered with Model.register_checkpoint_callback, because the checkpoints of iteration 5 are being saved. Ask for a later iteration.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Method schedule_checkpoint - cannot schedule checkpoint to the past.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.initialize() can be called only once$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: RuntimeError: Model.load_checkpoint() cannot be called after model is initialized.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5: ValueError: Reaction rates cannot be changed in callbacks or in between of iterations.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5, iteration 12: no error$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 5, iteration 0: no error$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 5: RuntimeError: Model.run_iterations() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 5: RuntimeError: Model.end_simulation() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 5: no error$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^function in iteration 10: RuntimeError: Model.schedule_checkpoint() cannot ask for iteration 10 from a function registered with Model.register_checkpoint_callback, because the checkpoints of iteration 10 are being saved. Ask for a later iteration.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 10: RuntimeError: Model.run_iterations() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 10: RuntimeError: Model.end_simulation() cannot be called while a function registered with Model.register_checkpoint_callback runs.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration 10: no error$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 5 into checkpoints/seed_00001/it_05/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 5 into from_thread_5$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 6 into checkpoints/seed_00001/it_06/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saved checkpoint in iteration 10 into checkpoints/seed_00001/it_10/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 10 into from_thread_10$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 12 into checkpoints/seed_00001/it_12/$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Passed: the function was called for 6 folders.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+# all the lines of the function and the threads above, and nothing else they printed
+[[checks]]
+  matchPattern = "^function in iteration "
+  dataFile = "run_%d.0.log"
+  numMatches = 11
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^thread in iteration "
+  dataFile = "run_%d.0.log"
+  numMatches = 6
+  testType = "FILE_MATCH_PATTERN"
+
+# six folders saved: it_05, from_thread_5, it_06, it_10, from_thread_10 and it_12
+[[checks]]
+  matchPattern = "^Saved checkpoint in iteration "
+  dataFile = "run_%d.0.log"
+  numMatches = 6
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: "
+  dataFile = "err_%d.0.log"
+  numMatches = 0
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  testType = "CHECK_EXIT_CODE"
+  exitCode = 0
+
+[run]
+  pyfile = "model.py"
