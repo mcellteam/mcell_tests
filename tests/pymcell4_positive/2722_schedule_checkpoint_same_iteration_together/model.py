@@ -44,8 +44,10 @@
 # and makes the same calls. Its it_20 must be byte-identical to both checkpoints of iteration 20
 # of 'together', which hold the same state and list only the request for iteration 30.
 # Each of it_20 and 'first' of 'together' is resumed through its own model.py, in the
-# subfolders resumed_it_20 and resumed_first: the resumed runs must write the count-file rows of
-# 'together' from iteration 20 on and its it_30, byte for byte.
+# subfolders resumed_it_20 and resumed_first, which start with a copy of the count files of
+# 'together'; the resume cuts them back to their sizes at iteration 20 (no run report there says
+# that the run finished). The resumed runs must leave the count files of 'together' and save its
+# it_30, byte for byte: its simulation_state.bin records the sizes of the count files.
 
 import sys
 import os
@@ -250,12 +252,13 @@ if __name__ == '__main__':
     # resumes through each checkpoint's own model.py
     for checkpoint_dir, resumed_dir in [(saved_dir, 'resumed_it_' + str(SAVED)), (FIRST_DIR, 'resumed_first')]:
         fresh_dir(resumed_dir)
+        shutil.copytree('react_data', os.path.join(resumed_dir, 'react_data'))
         run_child([os.path.abspath(os.path.join(checkpoint_dir, 'model.py'))], resumed_dir)
         rows_r = count_rows(resumed_dir)
         assert sorted(rows_r) == sorted(rows_u), resumed_dir + ' wrote the count files ' + str(sorted(rows_r))
         for name in sorted(rows_u):
-            assert rows_r[name] == rows_u[name][SAVED:], \
-                resumed_dir + ': ' + name + ' differs from the uninterrupted run from iteration ' + str(SAVED)
+            assert rows_r[name] == rows_u[name], \
+                resumed_dir + ': ' + name + ' differs from the uninterrupted run\'s'
         resumed_saved = sorted(os.listdir(os.path.join(resumed_dir, CHECKPOINTS)))
         assert resumed_saved == ['it_' + str(LATER)], resumed_dir + ' saved ' + str(resumed_saved)
         assert same_folders(later_dir, os.path.join(resumed_dir, later_dir)), \

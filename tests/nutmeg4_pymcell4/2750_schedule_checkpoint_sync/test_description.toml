@@ -1,18 +1,36 @@
 
 [[checks]]
-  matchPattern = "checkpoint in iteration 100" 
+  matchPattern = "^Saving scheduled checkpoint in iteration 100 into "
   dataFile = "run_%d.0.log"
   numMatches = 1
   testType = "FILE_MATCH_PATTERN"
 
 [[checks]]
-  matchPattern = "checkpoint in iteration 300" 
+  matchPattern = "^Saved checkpoint in iteration 100 into "
   dataFile = "run_%d.0.log"
   numMatches = 1
   testType = "FILE_MATCH_PATTERN"
 
 [[checks]]
-  matchPattern = "checkpoint in iteration 500" 
+  matchPattern = "^Saving scheduled checkpoint in iteration 300 into "
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saved checkpoint in iteration 300 into "
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saving scheduled checkpoint in iteration 500 into "
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Saved checkpoint in iteration 500 into "
   dataFile = "run_%d.0.log"
   numMatches = 1
   testType = "FILE_MATCH_PATTERN"

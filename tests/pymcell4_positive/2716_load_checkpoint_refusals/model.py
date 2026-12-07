@@ -4,15 +4,18 @@
 # checkpoint they cannot resume exactly, with an error that names the problem:
 # - load_checkpoint(): a call after initialize(), a second call, a folder without
 #   simulation_state.bin, a checkpoint in the older format, a file that is not a state file, a
-#   file saved with the other byte order, another format version, a file that ends too early, a
-#   file one byte too short or too long, and a checkpoint saved after vertices were moved;
+#   file saved with the other byte order, another format version, version 1 (saved before the
+#   sizes of count files were recorded), a file that ends too early, a file one byte too short or
+#   too long, and a checkpoint saved after vertices were moved;
 # - initialize(): a model with another time step, another length unit, a species fewer, its
 #   species defined in another order, a geometry object renamed, or a count fewer.
 #
 # Volume molecules only: 100 A -> B in a closed 1 um box, 10 iterations of 1 us. The original run
 # saves a checkpoint at iteration 5, then moves a vertex of the box and saves another at
 # iteration 10. Each case copies a checkpoint, changes the copy, and runs in a child process
-# that builds the model as build_model() does with the case's changes.
+# that builds the model as build_model() does with the case's changes. The child runs in an
+# empty folder of its own, so that the original run's count files and run report, which say
+# that it finished past iteration 5, don't refuse the resume before the case's own check.
 
 import sys
 import os
@@ -76,7 +79,9 @@ CASES = {
         'Checkpoint file {file} was saved on a platform with the other byte order, '
         'it cannot be resumed on this one.'),
     'other_version': ('first', 'version', 'load', {},
-        'Checkpoint file {file} has format version 2, this MCell reads version 1.'),
+        'Checkpoint file {file} has format version 3, this MCell reads version 2.'),
+    'version_1': ('first', 'version_1', 'load', {},
+        'Checkpoint file {file} has format version 1, this MCell reads version 2.'),
     'ends_too_early': ('first', 'truncate_header', 'load', {},
         'Checkpoint file {file} is incomplete or damaged, it ends too early.'),
     'byte_missing': ('first', 'truncate_1', 'load', {},
@@ -109,12 +114,13 @@ def change_copy(change, d):
     elif change == 'older_format':
         os.remove(state_file)
         open(os.path.join(d, 'simulation_state.py'), 'w').close()
-    elif change in ['magic', 'byte_order', 'version']:
+    elif change in ['magic', 'byte_order', 'version', 'version_1']:
         # header: 8 bytes magic, u32 format version, u32 byte-order mark 0x01020304
         offset, data = {
             'magic': (0, b'NOTMCELL'),
             'byte_order': (12, struct.pack('<I', 0x04030201)),
-            'version': (8, struct.pack('<I', 2))}[change]
+            'version': (8, struct.pack('<I', 3)),
+            'version_1': (8, struct.pack('<I', 1))}[change]
         with open(state_file, 'r+b') as f:
             f.seek(offset)
             f.write(data)
@@ -182,7 +188,11 @@ if __name__ == '__main__':
         size = os.path.getsize(state_file) if os.path.exists(state_file) else 0
         expected = expected.format(dir = d, file = state_file, size = size, full_size = full_size)
 
-        res = subprocess.run([sys.executable, this_file, '--case', case, d], capture_output = True, text = True)
+        run_dir = os.path.abspath(os.path.join('cases', case + '_run'))
+        shutil.rmtree(run_dir, ignore_errors = True)
+        os.makedirs(run_dir)
+        res = subprocess.run([sys.executable, this_file, '--case', case, d], capture_output = True, text = True,
+                             cwd = run_dir)
         out = res.stdout + res.stderr
         assert res.returncode == 0, 'Case ' + case + ' was not refused:\n' + out
         assert 'REFUSED: ' + expected + '\n' in out, \

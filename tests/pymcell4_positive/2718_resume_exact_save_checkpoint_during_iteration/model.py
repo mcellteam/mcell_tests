@@ -23,10 +23,12 @@
 # Each run registers the callback: a checkpoint's model.py can't, and simulation_state.bin
 # records how many callbacks were registered. The run resumed from it_21 saves it_31 as the
 # uninterrupted run did.
-# Each resumed run must write the uninterrupted run's count-file rows and visualization files
-# from its first iteration on, and the uninterrupted run's checkpoints after that iteration,
-# byte for byte. The tester also compares the uninterrupted run's count files and last frame
-# with ref_react_data_4 and ref_viz_data_4.
+# Each resumed run starts with a copy of the uninterrupted run's count files, which the resume
+# cuts back to their sizes at the checkpoint (no run report there says that the run finished).
+# It must leave the uninterrupted run's count files, write its visualization files from its first
+# iteration on, and save its checkpoints after that iteration, byte for byte: their
+# simulation_state.bin records the sizes of the count files. The tester also compares the
+# uninterrupted run's count files and last frame with ref_react_data_4 and ref_viz_data_4.
 
 import sys
 import os
@@ -182,7 +184,8 @@ def frame_iteration(path):
 
 
 def compare_resumed_with_uninterrupted(resumed_dir, first_iteration):
-    # count files: the rows of the iterations from first_iteration on, one row per iteration
+    # count files, one row per iteration: the resume cut the copies back to the rows before
+    # first_iteration, and the resumed run wrote the rest
     counts_u = files_under('.', 'react_data')
     counts_r = files_under(resumed_dir, 'react_data')
     assert counts_u == counts_r, \
@@ -192,9 +195,8 @@ def compare_resumed_with_uninterrupted(resumed_dir, first_iteration):
             rows_u = fu.read().splitlines()
             rows_r = fr.read().splitlines()
         assert len(rows_u) == TOTAL + 1, f + ' of the uninterrupted run has ' + str(len(rows_u)) + ' rows'
-        assert rows_r == rows_u[first_iteration:], \
-            f + ' of the run resumed at iteration ' + str(first_iteration) + \
-            ' differs from the rows of the uninterrupted run from that iteration on'
+        assert rows_r == rows_u, \
+            f + ' of the run resumed at iteration ' + str(first_iteration) + ' differs from the uninterrupted run\'s'
 
     # visualization files of the iterations from first_iteration on
     frames_u = {f for f in files_under('.', 'viz_data') if frame_iteration(f) >= first_iteration}
@@ -212,7 +214,7 @@ def compare_resumed_with_uninterrupted(resumed_dir, first_iteration):
         'Only uninterrupted: ' + str(sorted(checkpoints_u - checkpoints_r)) + \
         '\nOnly resumed: ' + str(sorted(checkpoints_r - checkpoints_u))
 
-    differ = [f for f in sorted(frames_u | checkpoints_u)
+    differ = [f for f in sorted(counts_u | frames_u | checkpoints_u)
               if not filecmp.cmp(f, os.path.join(resumed_dir, f), shallow = False)]
     assert not differ, 'Files of the run resumed at iteration ' + str(first_iteration) + \
         ' that differ from the uninterrupted run:\n' + '\n'.join(differ)
@@ -237,6 +239,7 @@ if __name__ == '__main__':
         resumed_dir = 'resumed_' + str(first_iteration)
         shutil.rmtree(resumed_dir, ignore_errors = True)
         os.makedirs(resumed_dir)
+        shutil.copytree('react_data', os.path.join(resumed_dir, 'react_data'))
         checkpoint_dir = os.path.abspath(os.path.join(CHECKPOINTS, 'it_' + str(first_iteration)))
         run_child([this_file, '--mode', 'resumed', checkpoint_dir], resumed_dir)
         n += compare_resumed_with_uninterrupted(resumed_dir, first_iteration)
