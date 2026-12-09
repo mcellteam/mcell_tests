@@ -67,8 +67,9 @@ from parameters import *
 # resume simulation if a checkpoint was created
 checkpoint_dir = m.run_utils.get_last_checkpoint_dir(SEED)
 if checkpoint_dir:
-    # change sys.path so that the only the checkpointed files are loaded
-    sys.path = m.run_utils.remove_cwd(sys.path)
+    # change sys.path so that the only the checkpointed files are loaded,
+    # sys.path must stay a list (remove_cwd returns an mcell.VectorStr)
+    sys.path = list(m.run_utils.remove_cwd(sys.path))
     sys.path.append(checkpoint_dir)
     
     # prepare import of the 'model' module from the checkpoint

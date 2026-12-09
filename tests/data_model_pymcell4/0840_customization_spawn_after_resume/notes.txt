@@ -1,2 +1,4 @@
 Customization starts a worker with multiprocessing 'spawn' after the simulation was resumed from a checkpoint.
 The resume code must leave sys.path a list, otherwise starting the worker fails in sys.path.copy().
+The resumed run starts the worker in custom_resume_and_run, which the checkpoint's model.py calls; the first run checks the worker's line in the resumed run's output.
+ref_viz_data_4 holds the frames of the step-5 gate of 2026-12-09 (mcell c0254ae7), when the test still appended its call to the checkpoint's model.py.

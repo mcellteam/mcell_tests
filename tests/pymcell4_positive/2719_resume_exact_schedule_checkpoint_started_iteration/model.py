@@ -13,7 +13,8 @@
 #   model.schedule_checkpoint(iteration=30, continue_simulation=True), and the callback waits
 #   until that call has returned, so that the call is made during iteration 30.
 # Neither call saves anything before it returns. The checkpoints are saved at the start of
-# iterations 21 and 31. Both hold the request for iteration 40, made before the run.
+# iterations 21 and 31. Both hold the request for iteration 40, made before the run, which
+# Model.initialize() of a run resumed from them makes again.
 #
 # The model runs three times, each in a child process:
 # - 'uninterrupted', in the test's folder;
@@ -156,7 +157,9 @@ def run_mode(mode, checkpoint_dir):
             'schedule_checkpoint in iteration ' + str(it) + ' saved before it returned: ' + str(saved_checkpoints())
 
     model.register_reaction_callback(rxn_callback, None, model.find_reaction_rule('rxn_abx'))
-    model.schedule_checkpoint(iteration = LATER, continue_simulation = True)
+    if mode == 'uninterrupted':
+        # a resumed run gets this request from initialize()
+        model.schedule_checkpoint(iteration = LATER, continue_simulation = True)
     first_iteration = model.config.initial_iteration
     model.run_iterations(TOTAL - first_iteration)
     model.end_simulation()

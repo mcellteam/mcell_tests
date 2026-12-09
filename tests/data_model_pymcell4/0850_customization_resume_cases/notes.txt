@@ -1,0 +1,4 @@
+The three ways in which a simulation resumes from a checkpoint through the generated model.py, with and without callbacks: without a customization.py (case 1), with custom_init_and_run but no custom_resume_and_run (case 2), and with custom_resume_and_run (case 3).
+The customization.py stored in the JSON runs the model uninterrupted, then a copy that stops at a checkpoint, then the cases, each from a copy of the stopped run; its comments describe the checks.
+The data model is test 0840's with species B, the reaction rxn_ab A -> B, counts of A and B in World, 100 molecules A and 20 iterations.
+ref_react_data_4 holds the counts of the uninterrupted run, the same with and without -b.

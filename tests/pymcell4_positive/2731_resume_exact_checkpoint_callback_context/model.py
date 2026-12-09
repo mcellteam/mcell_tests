@@ -12,7 +12,8 @@
 # - 'uninterrupted', in the test's folder, with checkpoints at iterations 20 and 30;
 # - 'resumed' from it_20, in the subfolder 'resumed', which starts with a copy of the count
 #   files: the model this file builds loads the checkpoint, as the checkpoint's model.py does,
-#   and the callback's context from callback_context.json; it asks for the checkpoint at 30.
+#   and the callback's context from callback_context.json; Model.initialize() asks again for the
+#   checkpoint at 30, which it_20 saved as a request not saved yet.
 # Each run writes the context at its end into final_context.json. The resumed run must write
 # the same context, the same count files, and the same checkpoint it_30, byte for byte, its
 # callback_context.json included.
@@ -96,7 +97,7 @@ def run_mode(mode, checkpoint_dir):
     model.register_checkpoint_callback(save_context, context)
     if mode == 'uninterrupted':
         model.schedule_checkpoint(RESUME_AT, True)
-    model.schedule_checkpoint(LATER, True)
+        model.schedule_checkpoint(LATER, True)
 
     first_iteration = model.config.initial_iteration
     n = model.run_iterations(TOTAL - first_iteration)

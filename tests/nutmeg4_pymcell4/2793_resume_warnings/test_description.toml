@@ -1,0 +1,87 @@
+# the warnings of customization.py, printed by the checkpoint's model.py
+[[checks]]
+  matchPattern = "^warning: custom_config of customization.py is not run when the simulation resumes from checkpoint .*/config_and_init/checkpoints/seed_00001/it_05: the model is built from the checkpoint's files, which hold the changes that custom_config made. Make changes for the resumed run in custom_resume_and_run.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: customization.py defines custom_init_and_run but not custom_resume_and_run, so the simulation resumes from checkpoint .*/config_and_init/checkpoints/seed_00001/it_05 without it: its run loop, the callbacks it registers and any simulator it couples to MCell are not resumed. To resume them, define custom_resume_and_run in customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+# the callback warnings of MCell, one line for each kind with fewer functions, once
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/plain/checkpoints/seed_00001/it_05 was saved by a model with 1 function registered with Model.register_reaction_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/plain/checkpoints/seed_00001/it_05 was saved by a model with 2 functions registered with Model.register_mol_wall_hit_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/plain/checkpoints/seed_00001/it_05 was saved by a model with 1 function registered with Model.register_checkpoint_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/config_and_init/checkpoints/seed_00001/it_05 was saved by a model with 1 function registered with Model.register_reaction_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/config_and_init/checkpoints/seed_00001/it_05 was saved by a model with 2 functions registered with Model.register_mol_wall_hit_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/config_and_init/checkpoints/seed_00001/it_05 was saved by a model with 1 function registered with Model.register_checkpoint_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/some_again/checkpoints/seed_00001/it_05 was saved by a model with 2 functions registered with Model.register_mol_wall_hit_callback, and this resumed model has 1 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^warning: Checkpoint .*/some_again/checkpoints/seed_00001/it_05 was saved by a model with 1 function registered with Model.register_checkpoint_callback, and this resumed model has 0 when it starts running. Checkpoints do not save Python functions, so a resumed model must register them again, e.g. in custom_resume_and_run of customization.py.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+# no other warning
+[[checks]]
+  matchPattern = "^warning: "
+  dataFile = "err_%d.0.log"
+  numMatches = 10
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Iteration 10, simulation finished successfully$"
+  dataFile = "run_%d.0.log"
+  numMatches = 4
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Passed: the cases resumed to the end and called the expected hooks.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  testType = "CHECK_EXIT_CODE"
+  exitCode = 0
+
+[run]
+  pyfile = "model.py"

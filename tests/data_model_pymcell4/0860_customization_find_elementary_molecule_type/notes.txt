@@ -1,0 +1,5 @@
+Model.find_elementary_molecule_type finds, before Model.initialize(), the molecule type of a simple species, whose type the list elementary_molecule_types holds only from initialize() on (decision 2A of the second round of 2026-12-09); the template of custom_init_and_run sets D through it.
+The customization.py stored in the JSON sets D = 0 on the molecule type of A that it finds before initialize(), then checks that every volume molecule A left after the run is at the origin, where all are released, and that some molecules B, made where an A was, moved.
+Without -b, subsystem.py defines A and B as simple species; with -b, model.bngl defines their molecule types, which the list holds from the start.
+The data model is test 0850's: 100 A -> B (rxn_ab), counts of A and B in World, 20 iterations.
+ref_react_data_4 holds the counts of A and B, the same with and without -b.

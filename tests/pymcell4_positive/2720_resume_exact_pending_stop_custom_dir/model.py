@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 
-# A checkpoint's model.py repeats the checkpoint requests that are still pending as
-# Model.schedule_checkpoint calls. A pending request with continue_simulation = False and a
-# custom_dir must be written so that the checkpoint can be resumed through its own model.py.
+# A checkpoint saves the checkpoint requests that are still pending in its simulation_state.bin,
+# and Model.initialize() of a run resumed from it makes them again. A pending request with
+# continue_simulation = False and a custom_dir must be kept so, also when the checkpoint is
+# resumed through its own model.py.
 #
 # The model of test 2710 for 40 iterations, without callbacks: volume molecules A (1,000), B, X
 # and C in a closed 1 um box 'box' with a transparent 0.4 um box 'inner' inside:

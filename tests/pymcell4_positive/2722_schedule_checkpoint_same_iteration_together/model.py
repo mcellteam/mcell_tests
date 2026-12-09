@@ -2,9 +2,9 @@
 
 # Checkpoints asked for the same iteration are saved together at its start: a folder asked for
 # more than once is saved once, the simulation stops after all of them when any request asked it
-# to stop, and none of these requests is written into these checkpoints' model.py as a request
-# not saved yet. When requests for the same folder disagree on continue_simulation, a warning
-# says so.
+# to stop, and none of these requests is saved with these checkpoints as a request not saved
+# yet, so a run resumed from them does not save them again. When requests for the same folder
+# disagree on continue_simulation, a warning says so.
 #
 # Volume molecules A (1,000) -> B in a 1 um box, and one volume molecule Y released at the start
 # of each iteration (so there are K + 1 during iteration K); counts every iteration; 40
@@ -42,12 +42,13 @@
 #
 # 'reference' asks only for iteration 20, stopping, and iteration 30, continuing, before the run,
 # and makes the same calls. Its it_20 must be byte-identical to both checkpoints of iteration 20
-# of 'together', which hold the same state and list only the request for iteration 30.
+# of 'together', which hold the same state and save only the request for iteration 30.
 # Each of it_20 and 'first' of 'together' is resumed through its own model.py, in the
 # subfolders resumed_it_20 and resumed_first, which start with a copy of the count files of
 # 'together'; the resume cuts them back to their sizes at iteration 20 (no run report there says
 # that the run finished). The resumed runs must leave the count files of 'together' and save its
-# it_30, byte for byte: its simulation_state.bin records the sizes of the count files.
+# it_30, byte for byte (its simulation_state.bin records the sizes of the count files), and save
+# neither it_20 nor 'first' again.
 
 import sys
 import os
@@ -232,10 +233,6 @@ if __name__ == '__main__':
     warnings = [line for line in res.stderr.splitlines() if 'warning' in line.lower()]
     assert warnings == [WARNING], 'The warnings were\n' + '\n'.join(warnings) + '\ninstead of\n' + WARNING
 
-    with open(os.path.join(saved_dir, 'model.py')) as f:
-        requests = [line for line in f.read().splitlines() if 'schedule_checkpoint(' in line]
-    assert len(requests) == 1, saved_dir + '/model.py asks for ' + str(len(requests)) + \
-        ' checkpoints instead of one, for iteration ' + str(LATER)
     assert same_folders(saved_dir, FIRST_DIR), \
         saved_dir + ' and ' + FIRST_DIR + ' differ, though they hold the same state and requests'
 
@@ -261,6 +258,8 @@ if __name__ == '__main__':
                 resumed_dir + ': ' + name + ' differs from the uninterrupted run\'s'
         resumed_saved = sorted(os.listdir(os.path.join(resumed_dir, CHECKPOINTS)))
         assert resumed_saved == ['it_' + str(LATER)], resumed_dir + ' saved ' + str(resumed_saved)
+        assert not os.path.exists(os.path.join(resumed_dir, FIRST_DIR)), \
+            resumed_dir + ' saved ' + FIRST_DIR + ' again'
         assert same_folders(later_dir, os.path.join(resumed_dir, later_dir)), \
             resumed_dir + ': ' + later_dir + ' differs from the uninterrupted run\'s'
 

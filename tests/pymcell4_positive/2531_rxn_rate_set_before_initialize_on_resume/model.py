@@ -9,8 +9,8 @@
 # its resume prints no warning.
 #
 # The original run saves a checkpoint; each case then runs in a child process
-# that builds the model the way the checkpoint's model.py does, up to
-# initialize(), and the warnings it prints are checked. The case older_format
+# that builds the model and loads the checkpoint the way the checkpoint's
+# model.py does, up to initialize(), and the warnings it prints are checked. The case older_format
 # builds the model with molecules given as m.ChkptVolMol, as a checkpoint of the
 # older format does (test 2700's stored checkpoint).
 
@@ -78,15 +78,16 @@ def child(case):
                 pos = m.Vec3(0.001 * i, 0, 0)))
         model.checkpointed_molecules = mols
     else:
-        # build the model as the checkpoint's model.py does, up to initialize()
+        # build the model as the checkpoint's model.py does, up to its resume section, and load
+        # the checkpoint as that section does before initialize()
         sys.path.insert(0, os.getcwd())
         with open('model.py') as f:
-            head, sep, _ = f.read().partition('\nmodel.initialize()\n')
-        assert sep, 'model.initialize() was not found in the checkpoint model.py'
-        # __file__: model.py passes its own directory to Model.load_checkpoint()
+            head, sep, _ = f.read().partition('\n# ---- resume simulation ----\n')
+        assert sep, 'The resume section was not found in the checkpoint model.py'
         g = {'__name__': 'checkpoint_model', '__file__': os.path.abspath('model.py')}
         exec(head, g)
         model = g['model']
+        model.load_checkpoint(os.path.dirname(os.path.abspath('model.py')))
 
     a_to_b = model.find_reaction_rule('a_to_b')
     c_to_d = model.find_reaction_rule('c_to_d')

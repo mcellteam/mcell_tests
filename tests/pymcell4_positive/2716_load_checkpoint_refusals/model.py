@@ -5,8 +5,10 @@
 # - load_checkpoint(): a call after initialize(), a second call, a folder without
 #   simulation_state.bin, a checkpoint in the older format, a file that is not a state file, a
 #   file saved with the other byte order, another format version, version 1 (saved before the
-#   sizes of count files were recorded), a file that ends too early, a file one byte too short or
-#   too long, and a checkpoint saved after vertices were moved;
+#   sizes of count files were recorded), version 2 (saved before the checkpoint requests not saved
+#   yet were recorded), a file that ends too early, a file one byte too short or too long, a file
+#   whose contents do not match its checksum, a checkpoint whose model.py and subsystem.py were
+#   edited, one whose geometry.py is missing, and a checkpoint saved after vertices were moved;
 # - initialize(): a model with another time step, another length unit, a species fewer, its
 #   species defined in another order, a geometry object renamed, or a count fewer.
 #
@@ -79,15 +81,27 @@ CASES = {
         'Checkpoint file {file} was saved on a platform with the other byte order, '
         'it cannot be resumed on this one.'),
     'other_version': ('first', 'version', 'load', {},
-        'Checkpoint file {file} has format version 3, this MCell reads version 2.'),
+        'Checkpoint file {file} has format version 4, this MCell reads version 3.'),
     'version_1': ('first', 'version_1', 'load', {},
-        'Checkpoint file {file} has format version 1, this MCell reads version 2.'),
+        'Checkpoint file {file} has format version 1, this MCell reads version 3.'),
+    'version_2': ('first', 'version_2', 'load', {},
+        'Checkpoint file {file} has format version 2, this MCell reads version 3.'),
     'ends_too_early': ('first', 'truncate_header', 'load', {},
         'Checkpoint file {file} is incomplete or damaged, it ends too early.'),
     'byte_missing': ('first', 'truncate_1', 'load', {},
         'Checkpoint file {file} is incomplete or damaged, it has {size} bytes instead of {full_size}.'),
     'byte_added': ('first', 'append_1', 'load', {},
         'Checkpoint file {file} is incomplete or damaged, it has {size} bytes instead of {full_size}.'),
+    'damaged': ('first', 'flip_molecule_byte', 'load', {},
+        'Checkpoint file {file} is damaged, its contents do not match the checksum saved with it.'),
+    'files_edited': ('first', 'edit_files', 'load', {},
+        'Checkpoint {dir} was modified after it was saved, changed files: model.py, subsystem.py. '
+        'A modified checkpoint cannot be resumed, undo the edits. Any change to the resumed model '
+        'must be made in customization.py, through custom_resume_and_run.'),
+    'file_missing': ('first', 'remove_geometry', 'load', {},
+        'Checkpoint {dir} was modified after it was saved, changed files: geometry.py (missing). '
+        'A modified checkpoint cannot be resumed, undo the edits. Any change to the resumed model '
+        'must be made in customization.py, through custom_resume_and_run.'),
     'vertices_moved': ('second', None, 'load', {},
         'Checkpoint {dir} cannot be resumed, vertices of its geometry were moved during the run, '
         'and checkpoints do not save moved geometry.'),
@@ -114,16 +128,31 @@ def change_copy(change, d):
     elif change == 'older_format':
         os.remove(state_file)
         open(os.path.join(d, 'simulation_state.py'), 'w').close()
-    elif change in ['magic', 'byte_order', 'version', 'version_1']:
+    elif change in ['magic', 'byte_order', 'version', 'version_1', 'version_2']:
         # header: 8 bytes magic, u32 format version, u32 byte-order mark 0x01020304
         offset, data = {
             'magic': (0, b'NOTMCELL'),
             'byte_order': (12, struct.pack('<I', 0x04030201)),
-            'version': (8, struct.pack('<I', 3)),
-            'version_1': (8, struct.pack('<I', 1))}[change]
+            'version': (8, struct.pack('<I', 4)),
+            'version_1': (8, struct.pack('<I', 1)),
+            'version_2': (8, struct.pack('<I', 2))}[change]
         with open(state_file, 'r+b') as f:
             f.seek(offset)
             f.write(data)
+    elif change == 'flip_molecule_byte':
+        # the file ends with the molecules and an 8-byte checksum, flip the last byte of the
+        # last molecule
+        with open(state_file, 'r+b') as f:
+            f.seek(-9, os.SEEK_END)
+            b = f.read(1)
+            f.seek(-9, os.SEEK_END)
+            f.write(bytes([b[0] ^ 0xFF]))
+    elif change == 'edit_files':
+        for name in ['subsystem.py', 'model.py']:
+            with open(os.path.join(d, name), 'a') as f:
+                f.write('\n# edited\n')
+    elif change == 'remove_geometry':
+        os.remove(os.path.join(d, 'geometry.py'))
     elif change == 'truncate_header':
         os.truncate(state_file, 40)
     elif change == 'truncate_1':

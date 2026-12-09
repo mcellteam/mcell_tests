@@ -22,7 +22,9 @@
 # 'stopped' runs with seed 1, saves a checkpoint at T = 10 and stops at its checkpoint of
 # iteration 15. Each case resumes a copy of it from the checkpoint of T in a child process, with
 # build_model(), Model.load_checkpoint(), Config.seed = 2 and initialize(), and saves a checkpoint
-# at iteration 18.
+# at iteration 18. initialize() makes again the stop at 15, which the checkpoint of T saved as a
+# request not saved yet, into the new seed's checkpoints/seed_00002/it_15, so the resumed run
+# stops there, and a second run_iterations() runs it to the end.
 
 import sys
 import os
@@ -98,7 +100,11 @@ def run_resumed():
     model.initialize()
     print('FILE NAMES ' + model.counts[0].file_name + ' ' + model.viz_outputs[0].output_files_prefix)
     model.schedule_checkpoint(LATER, True)
-    model.run_iterations(TOTAL - SAVED)
+    # the stop at STOPPED, made again by initialize()
+    n = model.run_iterations(TOTAL - SAVED)
+    assert n == STOPPED - SAVED, 'The first run_iterations simulated ' + str(n) + ' iterations'
+    n = model.run_iterations(TOTAL - STOPPED)
+    assert n == TOTAL - STOPPED, 'The second run_iterations simulated ' + str(n) + ' iterations'
     model.end_simulation()
 
 
@@ -181,9 +187,11 @@ def check_resumed(d, out, b_missing = False):
     assert frame(d, 'seed_00002', SAVED) == frame('stopped', 'seed_00001', SAVED)
     assert frame(d, 'seed_00002', SAVED + 2) != frame('stopped', 'seed_00001', SAVED + 2)
 
-    # the run report and the later checkpoint are the new seed's, and the checkpoint names the
+    # the run report and the later checkpoints are the new seed's, and the checkpoint names the
     # new seed's files
     assert os.path.isfile(os.path.join(d, 'reports', 'run_report_00002.txt'))
+    assert sorted(os.listdir(os.path.join(d, 'checkpoints', 'seed_00002'))) == \
+        ['it_' + str(STOPPED), 'it_' + str(LATER)], os.listdir(os.path.join(d, 'checkpoints', 'seed_00002'))
     later = os.path.join(d, 'checkpoints', 'seed_00002', 'it_' + str(LATER))
     with open(os.path.join(later, 'observables.py')) as f:
         observables = f.read()
