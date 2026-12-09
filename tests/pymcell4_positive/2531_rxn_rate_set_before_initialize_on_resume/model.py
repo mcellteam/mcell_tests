@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 
 # Checks the warning printed by Model.initialize() of a model resumed from a
-# checkpoint when ReactionRule.fwd_rate or rev_rate of a unimolecular reaction
-# was set before initialize(): molecules restored from the checkpoint keep the
-# reaction times drawn with the previous rate.
+# checkpoint of the older format, through Model.checkpointed_molecules, when
+# ReactionRule.fwd_rate or rev_rate of a unimolecular reaction was set before
+# initialize(): molecules restored from such a checkpoint keep the reaction
+# times drawn with the previous rate. A checkpoint that Model.load_checkpoint()
+# loads applies the rates set before initialize() to the restored molecules, so
+# its resume prints no warning.
 #
 # The original run saves a checkpoint; each case then runs in a child process
 # that builds the model the way the checkpoint's model.py does, up to
-# initialize(), and the warnings it prints are checked.
+# initialize(), and the warnings it prints are checked. The case older_format
+# builds the model with molecules given as m.ChkptVolMol, as a checkpoint of the
+# older format does (test 2700's stored checkpoint).
 
 import sys
 import os
@@ -59,6 +64,19 @@ def build_model():
 def child(case):
     if case == 'fresh':
         model = build_model()
+    elif case == 'older_format':
+        # a resume of the older format at iteration 10, with 20 molecules a, the
+        # reactant of a_to_b, and 20 molecules d, the reactant of d_to_c
+        model = build_model()
+        model.config.initial_iteration = SAVE_ITERATION
+        model.config.initial_time = SAVE_ITERATION * 1e-6
+        mols = []
+        for i in range(40):
+            mols.append(m.ChkptVolMol(
+                id = i, species = model.find_species('a' if i < 20 else 'd'),
+                diffusion_time = SAVE_ITERATION * 1e-6, birthday = 0, flags = 2,
+                pos = m.Vec3(0.001 * i, 0, 0)))
+        model.checkpointed_molecules = mols
     else:
         # build the model as the checkpoint's model.py does, up to initialize()
         sys.path.insert(0, os.getcwd())
@@ -74,7 +92,7 @@ def child(case):
     c_to_d = model.find_reaction_rule('c_to_d')
     e_f = model.find_reaction_rule('e_f')
 
-    if case in ['before', 'fresh']:
+    if case in ['before', 'fresh', 'older_format']:
         a_to_b.fwd_rate = NEW_RATE
         c_to_d.rev_rate = NEW_RATE
         e_f.fwd_rate = 2e8
@@ -114,14 +132,15 @@ if __name__ == '__main__':
     checkpoint_dir = m.run_utils.get_last_checkpoint_dir(1)
     assert checkpoint_dir, 'The checkpoint was not saved'
 
-    out = run_child('before', checkpoint_dir)
+    out = run_child('older_format', '.')
     print(out)
     assert WARN_FWD in out, 'Missing warning for fwd_rate:\n' + out
     assert WARN_REV in out, 'Missing warning for rev_rate:\n' + out
     assert out.count(ANY_WARNING) == 2, 'Unexpected warning for the bimolecular rule:\n' + out
 
-    for case, cwd in [('same', checkpoint_dir), ('after', checkpoint_dir), ('fresh', '.')]:
+    for case, cwd in [('before', checkpoint_dir), ('same', checkpoint_dir), ('after', checkpoint_dir), ('fresh', '.')]:
         out = run_child(case, cwd)
         assert ANY_WARNING not in out, 'Unexpected warning in case ' + case + ':\n' + out
 
-    print('Passed: warnings only for unimolecular rates changed before initialize() of a resumed model.')
+    print('Passed: warnings only for unimolecular rates changed before initialize() of a model '
+          'resumed from a checkpoint of the older format.')
