@@ -1,0 +1,115 @@
+# two definitions of one molecule type with different components (TODO §13.19): the message
+# for a second molecule type A added to a model shows both definitions, with "object of" once
+# (stdout); Model.initialize() refuses A(b) from model.bngl without a diffusion constant and the
+# simple species A with one, showing both definitions (stderr, exit code 1); the tester escapes
+# ( ) and + in the patterns; the exit code is checked explicitly, because the line
+# includes = ["exit_code_1"] adds no check (tester_nutmeg.py compares the list with a string)
+
+[[checks]]
+  matchPattern = "^Error for the second molecule type A:$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Adding object of ElementaryMoleculeType with name 'A' and canonical name 'A' caused an error, object with the same name is already present but it is different, $"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^existing:$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^vs. new:$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "ElementaryMoleculeType 'A': name=A, $"
+  dataFile = "run_%d.0.log"
+  numMatches = 2
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^   0:(ComponentType 'b': name=b, states="
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "object of object of"
+  dataFile = "run_%d.0.log"
+  numMatches = 0
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^No error for the second molecule type A."
+  dataFile = "run_%d.0.log"
+  numMatches = 0
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^Model.initialize() did not refuse the two definitions of A.$"
+  dataFile = "run_%d.0.log"
+  numMatches = 0
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^-- end of error message reporting existence of two objects with identical names --$"
+  dataFile = "run_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^ValueError: Molecule type 'A' is defined twice with different components: as A(b) in elementary_molecule_types, with no diffusion constant or other value set, and as A in Species 'A', with values set. Model.initialize() cannot use the species' definition, because the components of 'A' would change. Set the values through Model.find_elementary_molecule_type('A') instead, which returns the molecule type in elementary_molecule_types.$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^In elementary_molecule_types:$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^In Species 'A':$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^ElementaryMoleculeType 'A': name=A, $"
+  dataFile = "err_%d.0.log"
+  numMatches = 2
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^   0:(ComponentType 'b': name=b, states="
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "diffusion_constant_3d=1e-06, "
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  matchPattern = "^-- end of error message reporting existence of two objects with identical names --$"
+  dataFile = "err_%d.0.log"
+  numMatches = 1
+  testType = "FILE_MATCH_PATTERN"
+
+[[checks]]
+  testType = "CHECK_EXIT_CODE"
+  exitCode = 1
+
+[run]
+  pyfile = "model.py"

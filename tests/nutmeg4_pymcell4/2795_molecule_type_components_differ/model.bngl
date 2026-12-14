@@ -1,0 +1,6 @@
+# a molecule type with a component and no diffusion constant (no MCELL_DIFFUSION_CONSTANT_3D_A
+# parameter); model.py adds a simple species A with one
+
+begin molecule types
+  A(b)
+end molecule types
