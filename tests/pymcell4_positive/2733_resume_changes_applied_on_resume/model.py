@@ -3,24 +3,31 @@
 # Changes made to a resumed model between Model.load_checkpoint() and Model.initialize() that an
 # uninterrupted run cannot make at the checkpoint's iteration T, so test 2732 cannot compare them
 # with one: each case checks what the change must do from T on (decisions 6A, 7A, 8B, 9A, 10B, 11A
-# and 16A of 2026-12-08).
+# and 16A of 2026-12-08, and 2A of 2026-12-14).
 #
 # Volume and surface molecules, closed 1 um box, 20 iterations of 1 us, T = 10:
 # - volume: a -> b at 1e4 /s (300 a); p parked, with D = 0 and no reactions (50); w with D = 0
 #   waiting for w -> b at 1e4 /s (50); e + f -> g at 1e8 /M/s (50 each); v -> b with the rate
 #   table 1e4 /s, then 1e6 /s from 15 us (100 v); b and g diffuse;
 # - surface: sa -> sb at 1e4 /s (100 sa); sp0 parked, with D = 0 and no reactions (30).
-# Counts of a, b, p, w, g, v, sa, sb and sp0.
+# Counts of a, b, p, w, g, v, sa, sb and sp0, and an ASCII viz output of b every 5 iterations.
 #
 # 'stopped' stops at its checkpoint of iteration T. Each case resumes a copy of it in a child
-# process with build_model(), Model.load_checkpoint(), the case's change, initialize() and
-# run_iterations() to the end, and checks the molecules or the files. The case 'none' gives the
-# counts that some cases compare with.
+# process with build_model(), Model.load_checkpoint(), the case's change, initialize(), for some
+# cases a step after initialize(), and run_iterations() to the end, and checks the molecules or
+# the files. The parent checks each child's exit code and, for some cases, what the child printed.
+# The case 'none' gives the counts and the printouts that some cases compare with.
+#
+# A custom time step or space step set on a resume cannot show here: the counts of every iteration
+# are barriers, which cut a longer step at the next iteration. Test 2739 has those cases.
 
 import sys
 import os
 import shutil
+import signal
 import subprocess
+import threading
+import time
 
 MCELL_PATH = os.environ.get('MCELL_PATH', '')
 if MCELL_PATH:
@@ -35,6 +42,7 @@ TOTAL = 20
 SAVED = 10  # T
 CHECKPOINT = os.path.join('checkpoints', 'seed_00001', 'it_' + str(SAVED))
 REACT_DATA = os.path.join('react_data', 'seed_00001')
+VIZ_B = os.path.join('viz_data_b', 'seed_00001')
 
 
 def build_model():
@@ -73,6 +81,10 @@ def build_model():
 
     for n in ['a', 'b', 'p', 'w', 'g', 'v', 'sa', 'sb', 'sp0']:
         model.add_count(count(sp[n], n))
+    # the case 'changed_viz_output' changes its species
+    model.add_viz_output(m.VizOutput(
+        mode = m.VizMode.ASCII, output_files_prefix = './' + VIZ_B + '/Scene', species_list = [sp['b']],
+        every_n_timesteps = 5))
     return model
 
 
@@ -173,8 +185,60 @@ def change(model, case):
         c.species_cleanup_periodicity = 4
         c.molecules_order_random_shuffle_periodicity = 5
         c.append_to_count_output_data = False
+    # a checkpoint's viz output that names new species (2A of 2026-12-14): volume c made from b,
+    # surface sc made from sa
+    elif case == 'changed_viz_output':
+        c = new_species_c(model)
+        sc = m.Species(name = 'sc', diffusion_constant_2d = 1e-7)
+        model.add_species(sc)
+        up = m.Orientation.UP
+        model.add_reaction_rule(m.ReactionRule(
+            name = 'b_to_c', reactants = [sp('b').inst()], products = [c.inst()], fwd_rate = 1e5))
+        model.add_reaction_rule(m.ReactionRule(
+            name = 'sa_to_sc', reactants = [sp('sa').inst(orientation = up)],
+            products = [sc.inst(orientation = up)], fwd_rate = 1e5))
+        model.viz_outputs[0].species_list = [sp('b'), c, sc]
+    # notifications and warnings (2A of 2026-12-14); 1000 e and 1000 f released at T react at
+    # 2e9 /M/s, with a probability of about 0.74, which the warning of high_reaction_probability
+    # reports at the end
+    elif case == 'notifications_and_warnings':
+        model.notifications.rxn_and_species_report = True
+        model.notifications.iteration_report = False
+        model.notifications.rxn_probability_changed = False
+        model.warnings.high_reaction_probability = m.WarningLevel.WARNING
+        rule('e_f').fwd_rate = 2e9
+        for n in ['e', 'f']:
+            model.add_release_site(m.ReleaseSite(
+                name = 'rel_' + n + '_at_T', complex = sp(n).inst(), region = box, number_to_release = 1000,
+                release_time = SAVED * 1e-6))
+    # run control (2A of 2026-12-14): total_iterations sets the iteration report's total and the
+    # width of the checkpoints' folder names; continue_after_sigalrm lets the run go on after the
+    # checkpoint that a SIGALRM asks for
+    elif case == 'run_control':
+        model.config.total_iterations = 100
+        model.config.continue_after_sigalrm = True
+    elif case == 'memory_limit':
+        model.config.memory_limit_gb = 0
+    elif case == 'release_molecules_after_initialize':
+        pass  # after_initialize()
     else:
         assert False, case
+
+
+# ---- the steps of some cases after initialize() and the molecules of T ----
+
+def after_initialize(model, case):
+    if case == 'run_control':
+        # the signal handler sets a flag, which the run's first step finds; it schedules the
+        # checkpoint at the start of the next iteration, T + 1
+        signal.pthread_kill(threading.get_ident(), signal.SIGALRM)
+    elif case == 'release_molecules_after_initialize':
+        # volume molecules p and surface molecules sp0, which neither react nor diffuse
+        box = model.find_geometry_object('box')
+        for n, number, orientation in [('p', 20, m.Orientation.DEFAULT), ('sp0', 10, m.Orientation.UP)]:
+            model.release_molecules(m.ReleaseSite(
+                name = 'rel_' + n + '_after_initialize', complex = model.find_species(n).inst(orientation = orientation),
+                region = box, number_to_release = number, release_time = SAVED * 1e-6))
 
 
 # ---- the checks, in the child after the run ----
@@ -213,6 +277,7 @@ def check_case(case, start, end):
         for species in ['p', 'w', 'sp0']:
             n_moved, n = moved(start, end, species)
             assert n > 0 and n_moved == 0, species + ': ' + str(n_moved) + ' of ' + str(n) + ' moved'
+        assert not any(os.path.exists(os.path.join('reports', n + '_report_00001.txt')) for n in ['rxn', 'species'])
     elif case == 'D_zero':
         n_moved, n = moved(start, end, 'b')
         assert n > 0 and n_moved == 0, 'b: ' + str(n_moved) + ' of ' + str(n) + ' moved'
@@ -245,8 +310,34 @@ def check_case(case, start, end):
         assert is_at(rows('a')[-1][0], TOTAL), rows('a')[-1]
     elif case in ['table_later_entry', 'table_to_fixed_rate']:
         pass  # compared with the case 'none' by the parent
+    elif case == 'changed_viz_output':
+        # the frames before T list b only, those after T b, c and sc
+        assert viz_species(5) == {'b'} and viz_species(15) == viz_species(20) == {'b', 'c', 'sc'}, \
+            [viz_species(i) for i in [5, 15, 20]]
+    elif case == 'notifications_and_warnings':
+        # the parent checks the printouts
+        assert all(os.path.isfile(os.path.join('reports', n + '_report_00001.txt')) for n in ['rxn', 'species'])
+    elif case == 'run_control':
+        dirs = sorted(os.listdir(os.path.join('checkpoints', 'seed_00001')))
+        assert dirs == ['it_011', 'it_10'], dirs
+        assert is_at(rows('a')[-1][0], TOTAL), rows('a')[-1]
+    elif case == 'memory_limit':
+        pass  # the parent checks that the memory limit ended the run
+    elif case == 'release_molecules_after_initialize':
+        new = {n: [i for i, (s, pos) in end.items() if s == n and i not in start] for n in ['p', 'sp0']}
+        assert len(new['p']) == 20 and len(new['sp0']) == 10 and min(new['p'] + new['sp0']) > max(start), \
+            (new, max(start))
+        # the counts of T, which the resumed run makes, include them
+        for n, before, after in [('p', 50, 70), ('sp0', 30, 40)]:
+            assert [int(r[1]) for r in rows(n)] == [before] * SAVED + [after] * (TOTAL - SAVED + 1), rows(n)
     else:
         assert False, case
+
+
+# the species in a frame of the viz output of b
+def viz_species(iteration):
+    with open(os.path.join(VIZ_B, 'Scene.ascii.' + '%02d' % iteration + '.dat')) as f:
+        return set(line.split()[0] for line in f.read().splitlines())
 
 
 # whether a row's time is that of the iteration
@@ -259,7 +350,13 @@ def run_case(case):
     model.load_checkpoint(CHECKPOINT)
     change(model, case)
     model.initialize()
+    if case == 'memory_limit':
+        # the memory check runs in a thread of its own, at once from initialize() on, and ends the
+        # process with exit code 1; this thread waits meanwhile and does nothing with the model; if
+        # the limit were not applied, it would go on to the end with exit code 0
+        time.sleep(10)
     start = molecules(model)
+    after_initialize(model, case)
     model.run_iterations(TOTAL - SAVED)
     end = molecules(model)
     model.end_simulation()
@@ -271,13 +368,42 @@ CASES = [
     'new_rule_parked', 'new_rule_diffusing', 'new_species', 'new_release_site', 'new_release_site_before_T',
     'changed_release_site', 'new_viz_output', 'new_count', 'new_count_existing_file',
     'table_later_entry', 'table_to_fixed_rate', 'partition_sizes', 'other_config_fields',
+    'changed_viz_output', 'notifications_and_warnings', 'run_control', 'memory_limit',
+    'release_molecules_after_initialize',
 ]
+EXIT_CODES = {'memory_limit': 1}
 
 
-def run_child(args, cwd):
+def run_child(args, cwd, exit_code = 0):
     res = subprocess.run([sys.executable] + args, cwd = cwd, capture_output = True, text = True)
-    assert res.returncode == 0, ' '.join(args) + ' failed in ' + cwd + ':\n' + res.stdout + res.stderr
-    return res.stdout
+    assert res.returncode == exit_code, \
+        ' '.join(args) + ' gave exit code ' + str(res.returncode) + ' in ' + cwd + ':\n' + res.stdout + res.stderr
+    return res
+
+
+HIGH_PROBABILITY_WARNING = 'Warning: There was a bimolecular reaction with probability p > 0.5 and p < 1.0.'
+SIGALRM_CONTINUE = \
+    'Signal SIGALRM detected - periodic or time limit elapsed, scheduling a checkpoint and continuing simulation.'
+
+
+# what the children printed; the line of the resume comes whatever iteration_report is
+def check_printouts(case, res):
+    out, err = res.stdout.splitlines(), res.stderr.splitlines()
+    periodic = [line for line in out if line.startswith('Iterations: ') and not line.endswith('(resuming a checkpoint)')]
+    probability_set = [line for line in out if line.startswith('notification: Probability ')]
+    warned = any(line.startswith(HIGH_PROBABILITY_WARNING) for line in err)
+    if case == 'none':
+        assert 'Iterations: 10 of 20 (resuming a checkpoint)' in out and periodic and \
+            periodic[-1].startswith('Iterations: 20 of 20 ('), out
+        assert len(probability_set) == 1 and probability_set[0].endswith(' at time 15.'), probability_set
+        assert not warned, err
+    elif case == 'notifications_and_warnings':
+        assert periodic == [] and probability_set == [] and warned, (periodic, probability_set, err)
+    elif case == 'run_control':
+        assert 'Iterations: 10 of 100 (resuming a checkpoint)' in out and SIGALRM_CONTINUE in out and \
+            periodic and periodic[-1].startswith('Iterations: 20 of 100 ('), out
+    elif case == 'memory_limit':
+        assert any(line.startswith('error: Memory limit of 0 GB reached') for line in err), err
 
 
 def final_count(case_dir, name):
@@ -303,7 +429,7 @@ if __name__ == '__main__':
     for case in CASES:
         d = os.path.join(cases_dir, case)
         shutil.copytree('stopped', d)
-        run_child([this_file, '--case', case], d)
+        check_printouts(case, run_child([this_file, '--case', case], d, EXIT_CODES.get(case, 0)))
         print('Case ' + case + ' passed.')
 
     # the table's entry of 15 us converts nearly all a; without the table's 1e6 /s, most v stay
