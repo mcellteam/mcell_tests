@@ -97,7 +97,7 @@ def run():
     model.save_checkpoint(custom_dir = 'empty_dir')
     model.schedule_checkpoint(8, True, 'ckpt_dir')
     model.schedule_checkpoint(10)
-    n = model.run_iterations(TOTAL)
+    n = model.run_iterations(TOTAL - 5)
     assert n == 5, 'run_iterations simulated ' + str(n) + ' iterations instead of 5'
     # handled at the start of the next call
     signal.pthread_kill(threading.get_ident(), signal.SIGUSR1)

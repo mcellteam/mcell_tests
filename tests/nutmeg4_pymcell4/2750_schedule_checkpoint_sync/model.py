@@ -66,8 +66,8 @@ if parameters.EXPORT_DATA_MODEL and model.viz_outputs:
 num_it = model.run_iterations(parameters.ITERATIONS)
 assert num_it == 300 # simulating iterations 0 - 299
 
-# resume
-num_it = model.run_iterations(parameters.ITERATIONS)
+# resume, up to the total, which Model.run_iterations refuses to pass
+num_it = model.run_iterations(parameters.ITERATIONS - 300)
 assert num_it == 200
 
 model.end_simulation()

@@ -42,7 +42,8 @@ model.add_release_site(rel)
 
 model.add_geometry_object(Tetrahedron)
     
-model.config.total_iterations = ITERATIONS
+# the run loop below runs ITERATIONS + 1 iterations, and Model.run_iterations refuses to run past the total
+model.config.total_iterations = ITERATIONS + 1
     
 model.initialize()
 

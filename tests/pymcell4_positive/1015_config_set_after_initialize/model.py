@@ -2,9 +2,12 @@
 
 # After Model.initialize(), the values of Config that initialize() copies into
 # the simulation can't be changed: such a change would be ignored by the run
-# but written into the next checkpoint. The run-control values total_iterations,
-# memory_limit_gb and continue_after_sigalrm stay settable, as do notifications
-# and warnings. Replacing model.config is refused too.
+# but written into the next checkpoint. total_iterations is refused too: the
+# names of the run's files have as many digits as the value that initialize()
+# copies, and run_iterations refuses to run past it (decision 3A of 2026-12-18).
+# The run-control values memory_limit_gb and continue_after_sigalrm stay
+# settable, as do notifications and warnings. Replacing model.config is refused
+# too.
 
 import sys
 import os
@@ -41,11 +44,11 @@ REFUSED = {
     'initial_time': 0,
     'initial_rng_state': m.RngState(
         randcnt = 0, aa = 0, bb = 0, cc = 0, randslr = [0] * 256, mm = [0] * 256, rngblocks = 0),
-    'append_to_count_output_data': True
+    'append_to_count_output_data': True,
+    'total_iterations': 50
 }
 
 SETTABLE = {
-    'total_iterations': 50,
     'memory_limit_gb': 100,
     'continue_after_sigalrm': True
 }
@@ -85,4 +88,4 @@ model.warnings.high_reaction_probability = m.WarningLevel.IGNORE
 
 model.run_iterations(2)
 model.end_simulation()
-print('Passed: config refuses changes after initialize() except for its run-control values.')
+print('Passed: config refuses changes after initialize(), total_iterations too, except for its run-control values.')

@@ -26,6 +26,8 @@ def custom_init_and_run(model):
     # components defined in CellBlender were added to the model.
     # It allows to add additional model components before initialization 
     # is done and then to customize how simulation is ran.
+    # Model.run_iterations refuses to run past the total
+    model.config.total_iterations = 30
     model.initialize()
     model.run_iterations(30)
     model.end_simulation()

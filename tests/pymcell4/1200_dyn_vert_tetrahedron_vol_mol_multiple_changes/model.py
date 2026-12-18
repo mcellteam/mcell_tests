@@ -28,7 +28,8 @@ model = m.Model()
 
 model.config.time_step = TIME_STEP
 model.config.seed = SEED
-model.config.total_iterations = ITERATIONS
+# the run loop below runs ITERATIONS + 1 iterations, and Model.run_iterations refuses to run past the total
+model.config.total_iterations = ITERATIONS + 1
 
 model.config.partition_dimension = 10
 model.config.subpartition_dimension = 2.5
