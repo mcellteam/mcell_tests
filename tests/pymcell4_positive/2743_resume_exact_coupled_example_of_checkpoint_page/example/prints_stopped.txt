@@ -1,0 +1,5 @@
+exchange at iteration 0: count of a 0, rate of a_b_to_c 1e+08
+exchange at iteration 10: count of a 4960, rate of a_b_to_c 1.496e+08
+exchange at iteration 20: count of a 4892, rate of a_b_to_c 1.9356e+08
+Saved checkpoint in iteration 20 into checkpoints/seed_00001/it_20/
+Iteration 20, simulation finished successfully, terminated with a checkpoint

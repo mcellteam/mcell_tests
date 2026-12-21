@@ -1,0 +1,4 @@
+Iterations: 20 of 40 (resuming a checkpoint)
+exchange at iteration 30: count of a 4828, rate of a_b_to_c 2.32484e+08
+exchange at iteration 40: count of a 4729, rate of a_b_to_c 2.66526e+08
+Iteration 40, simulation finished successfully
