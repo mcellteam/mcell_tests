@@ -1,0 +1,30 @@
+# E in the volume phosphorylates R in the membrane; the reaction keeps E
+begin parameters
+    MCELL_DIFFUSION_CONSTANT_3D_E 1e-6
+    MCELL_DIFFUSION_CONSTANT_2D_R 1e-7
+end parameters
+
+begin molecule types
+    E
+    R(y~0~P)
+end molecule types
+
+begin compartments
+    PM 2 1
+    CP 3 1 PM
+end compartments
+
+begin seed species
+    E@CP 500
+    R(y~0)@PM 500
+end seed species
+
+begin observables
+    Molecules enzyme_E E@CP
+    Molecules enzyme_R_0 R(y~0)@PM
+    Molecules enzyme_R_P R(y~P)@PM
+end observables
+
+begin reaction rules
+    phosphorylation: E@IN + R(y~0) -> E@IN + R(y~P) 3e8
+end reaction rules
