@@ -1,0 +1,28 @@
+begin parameters
+    MCELL_DIFFUSION_CONSTANT_3D_A 1e-6
+    MCELL_DIFFUSION_CONSTANT_3D_B 1e-6
+    MCELL_DIFFUSION_CONSTANT_3D_V 1e-6
+    MCELL_DIFFUSION_CONSTANT_3D_W 1e-6
+    MCELL_DIFFUSION_CONSTANT_2D_S 1e-7
+    MCELL_DIFFUSION_CONSTANT_2D_T 1e-7
+end parameters
+
+begin compartments
+    EC 3 0.2^3
+    PM 2 6*0.1^2 EC
+    CP 3 0.1^3 PM
+end compartments
+
+begin seed species
+    A@CP 20
+    S@PM 20
+    V@CP 50
+end seed species
+
+begin reaction rules
+    # only Model.run_reaction runs these two, for a volume and a surface molecule
+    a_to_b: A -> B 0
+    s_to_t: S -> T 0
+    # its callback calls Model.run_reaction
+    v_to_w: V -> W 1e5
+end reaction rules
