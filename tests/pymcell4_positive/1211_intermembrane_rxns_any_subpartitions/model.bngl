@@ -1,0 +1,31 @@
+# two membranes, PM1 with S and PM2 with T
+begin parameters
+    MCELL_DIFFUSION_CONSTANT_2D_S 1e-7
+    MCELL_DIFFUSION_CONSTANT_2D_T 1e-7
+    MCELL_DIFFUSION_CONSTANT_2D_U 1e-7
+    MCELL_DIFFUSION_CONSTANT_2D_V 1e-7
+end parameters
+
+begin molecule types
+    S
+    T
+    U
+    V
+end molecule types
+
+begin compartments
+    PM1 2 1
+    CP1 3 1 PM1
+    PM2 2 1
+    CP2 3 1 PM2
+end compartments
+
+begin seed species
+    S@PM1 500
+    T@PM2 500
+end seed species
+
+begin reaction rules
+    # the rate of an intermembrane reaction is per second and per partner within the radius
+    s_plus_t: S@PM1 + T@PM2 -> U@PM1 + V@PM2 2e4
+end reaction rules
