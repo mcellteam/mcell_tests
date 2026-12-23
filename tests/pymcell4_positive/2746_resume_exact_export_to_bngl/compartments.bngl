@@ -1,0 +1,46 @@
+begin parameters
+  MCELL_DIFFUSION_CONSTANT_3D_A 1e-6
+  MCELL_DIFFUSION_CONSTANT_3D_C 1e-6
+  MCELL_DIFFUSION_CONSTANT_3D_L 1e-6
+  MCELL_DIFFUSION_CONSTANT_2D_R 1e-8
+  MCELL_DIFFUSION_CONSTANT_2D_S 1e-8
+  MCELL_DIFFUSION_CONSTANT_2D_T 1e-8
+end parameters
+
+begin molecule types
+  A(s~0~P)
+  C
+  L(r)
+  R(l,y~0~P)
+  S
+  T
+end molecule types
+
+begin compartments
+  EC 3 0.3^3
+  PM 2 6*0.2^2 EC
+  CP 3 0.2^3 PM
+end compartments
+
+begin seed species
+  A(s~0)@CP 200
+  L(r)@EC 200
+  R(l,y~0)@PM 200
+  S@PM 200
+end seed species
+
+begin observables
+  Molecules A_P A(s~P)
+  Molecules C_all C
+  Molecules bound L(r!1).R(l!1)
+  Molecules R_P R(y~P)
+  Molecules T_all T
+end observables
+
+begin reaction rules
+  A(s~0) -> A(s~P) 1e4
+  A(s~P) -> C 1e4
+  L(r) + R(l) -> L(r!1).R(l!1) 1e9
+  R(y~0) -> R(y~P) 1e4
+  S -> T 1e4
+end reaction rules
